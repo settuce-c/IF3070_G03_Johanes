@@ -1,6 +1,6 @@
 """
 Modul transformasi untuk preprocessing regresi rating pemain sepak bola.
-IF3070 Dasar Inteligensi Artifisial ??? Tugas Besar 2 (Regresi)
+IF3070 Dasar Inteligensi Artifisial – Tugas Besar 2 (Regresi)
 
 Library: NumPy dan pandas. Statistik dihitung hanya dari data latih.
 """
@@ -18,11 +18,22 @@ COL_POSISI = "posisi_utama"
 COL_TIPE_BADAN = "tipe_badan"
 COL_KAKI = "kaki_dominan"
 
-# Ambang aturan kiper dari eksplorasi train (SPEC ??1 temuan 4).
+# Ambang aturan kiper dari eksplorasi train (SPEC §1 temuan 4).
 # Cocok dengan 1.395 baris berlabel Kiper (0 salah pada non-kiper)
 # dan 63 baris posisi kosong yang memenuhi pola kiper.
 AMBANG_KIPER_MENYELAM = 40
 AMBANG_TEKEL_BERDIRI = 30
+
+# Atribut kiper. Missing-nya acak (±2% di semua posisi), tetapi skalanya sangat berbeda:
+# median kiper_refleks pada kiper 65, pada non-kiper 11. Median gabungan (11) membuat
+# kiper yang atributnya hilang tampak seperti non-kiper, sehingga diimputasi per kelompok.
+COLS_KIPER = [
+    "kiper_menyelam",
+    "kiper_menangkap",
+    "kiper_menendang",
+    "kiper_posisi",
+    "kiper_refleks",
+]
 
 COLS_LOG = ["nilai_pasar", "gaji", "klausul_pelepasan"]
 COLS_FLAG_NA = ["nilai_pasar", "klausul_pelepasan"]
@@ -82,7 +93,7 @@ SKILL_COLS = [
     "kiper_refleks",
 ]
 
-# Kolom yang distandarisasi secara default. Bukan biner, one-hot, atau ordinal 1???5.
+# Kolom yang distandarisasi secara default. Bukan biner, one-hot, atau ordinal 1–5.
 COLS_NUMERIK_KONTINU = [
     "potensi",
     "nilai_pasar",
@@ -153,7 +164,7 @@ def apply_log(df: pd.DataFrame, log_params: dict) -> pd.DataFrame:
 
     # [LUAR SLIDE] log1p(x) = ln(1 + x). Slide tidak membahas transformasi log.
     # Dipakai karena nilai_pasar, gaji, dan klausul_pelepasan sangat miring
-    # (SPEC ??1 temuan 2). NaN tetap NaN; nilai negatif di-clip ke 0
+    # (SPEC §1 temuan 2). NaN tetap NaN; nilai negatif di-clip ke 0
     # karena log1p hanya dipakai pada besaran uang yang tidak negatif.
     for col in log_params.get("cols_log", []):
         if col in out.columns:
@@ -162,20 +173,48 @@ def apply_log(df: pd.DataFrame, log_params: dict) -> pd.DataFrame:
     return out
 
 
-def fit_imputer(df_train: pd.DataFrame) -> dict:
+def kelompok_kiper(df: pd.DataFrame) -> np.ndarray:
+    """
+    Menentukan kelompok kiper sebelum imputasi, tahan terhadap kiper_* yang hilang.
+
+    Kiper jika nilai MAKSIMUM atribut kiper_* yang tersedia > 40 dan tekel_berdiri < 30
+    (tekel_meluncur dipakai bila tekel_berdiri hilang). Ini perluasan aturan is_kiper:
+    aturan aslinya hanya memakai kiper_menyelam sehingga gagal bila kolom itu kosong.
+    Pada train aturan ini cocok dengan seluruh 1.395 baris berlabel Kiper (0 salah) dan
+    menandai 63 baris yang posisinya kosong; pada test cocok dengan 571/571.
+
+    Referensi: Materi08 - Attribute Construction
+    """
+    _pastikan_dataframe(df, "df")
+    kolom = [c for c in COLS_KIPER if c in df.columns]
+    if not kolom or COL_TEKEL_BERDIRI not in df.columns:
+        return np.zeros(len(df), dtype=bool)
+    maks = df[kolom].apply(pd.to_numeric, errors="coerce").max(axis=1, skipna=True)
+    tekel = pd.to_numeric(df[COL_TEKEL_BERDIRI], errors="coerce")
+    if "tekel_meluncur" in df.columns:
+        tekel = tekel.fillna(pd.to_numeric(df["tekel_meluncur"], errors="coerce"))
+    hasil = (maks > AMBANG_KIPER_MENYELAM) & (tekel < AMBANG_TEKEL_BERDIRI)
+    return hasil.fillna(False).to_numpy(dtype=bool)
+
+
+def fit_imputer(df_train: pd.DataFrame, per_kelompok_kiper: bool = False) -> dict:
     """
     Menghitung median tiap kolom numerik dari train.
 
     Kolom id dan target dilewati karena bukan fitur.
+    Bila ``per_kelompok_kiper=True``, kolom kiper_* juga mendapat median terpisah
+    untuk kelompok kiper dan non-kiper (lihat ``kelompok_kiper``).
     Referensi: Materi08 - Mengatasi Missing Values
 
     Parameters
     ----------
     df_train : DataFrame latih. Tidak diubah.
+    per_kelompok_kiper : imputasi kiper_* per kelompok kiper/non-kiper.
 
     Returns
     -------
-    dict dengan kunci medians: {nama_kolom: median}.
+    dict dengan kunci medians: {nama_kolom: median}, dan bila aktif
+    medians_kiper: {nama_kolom: (median_kiper, median_non_kiper)}.
     """
     _pastikan_dataframe(df_train, "df_train")
     medians: dict[str, float] = {}
@@ -187,13 +226,35 @@ def fit_imputer(df_train: pd.DataFrame) -> dict:
         valid = nilai[np.isfinite(nilai)]
         # Opsi 2 slide: isi dengan median. Median lebih tahan outlier daripada mean.
         medians[col] = float(np.median(valid)) if valid.size else 0.0
-    return {"medians": medians}
+    params: dict = {"medians": medians}
+
+    if per_kelompok_kiper:
+        # [LUAR SLIDE] Imputasi median per kelompok (conditional/group median imputation).
+        # Slide hanya menyebut imputasi median global. Median dihitung per kelompok agar
+        # nilai isian sesuai skala kelompoknya (kiper ±65, non-kiper ±10).
+        # Sumber: Han, Kamber & Pei (2012) "Data Mining: Concepts and Techniques", 3rd ed.,
+        # §3.2.1 (mengisi missing value dengan mean/median atribut untuk kelas/kelompok yang sama).
+        grup = kelompok_kiper(df_train)
+        per_grup: dict[str, tuple[float, float]] = {}
+        for col in COLS_KIPER:
+            if col not in df_train.columns:
+                continue
+            nilai = df_train[col].to_numpy(dtype=np.float64, na_value=np.nan)
+            pasangan = []
+            for mask in (grup, ~grup):
+                valid = nilai[mask & np.isfinite(nilai)]
+                pasangan.append(float(np.median(valid)) if valid.size else medians.get(col, 0.0))
+            per_grup[col] = (pasangan[0], pasangan[1])
+        params["medians_kiper"] = per_grup
+    return params
 
 
 def apply_imputer(df: pd.DataFrame, imputer_params: dict) -> pd.DataFrame:
     """
     Mengisi NaN numerik dengan median train.
 
+    Bila imputer_params memuat medians_kiper, kolom kiper_* diisi median kelompoknya
+    (kelompok ditentukan dari baris itu sendiri lewat ``kelompok_kiper``).
     posisi_utama dan tipe_badan yang kosong diisi 'Tidak Diketahui'.
     Referensi: Materi08 - Mengatasi Missing Values
 
@@ -204,6 +265,14 @@ def apply_imputer(df: pd.DataFrame, imputer_params: dict) -> pd.DataFrame:
     """
     _pastikan_dataframe(df, "df")
     out = df.copy()
+    per_grup = imputer_params.get("medians_kiper")
+    if per_grup:
+        grup = kelompok_kiper(out)
+        for col, (med_k, med_nk) in per_grup.items():
+            if col in out.columns:
+                isian = np.where(grup, med_k, med_nk)
+                kosong = out[col].isna().to_numpy()
+                out.loc[kosong, col] = isian[kosong]
     for col, med in imputer_params.get("medians", {}).items():
         if col in out.columns:
             out[col] = out[col].fillna(med)
@@ -225,7 +294,7 @@ def make_is_kiper(df: pd.DataFrame) -> pd.DataFrame:
     is_kiper = 1 jika (kiper_menyelam > 40) dan (tekel_berdiri < 30).
     Ambang 40 dan 30 tidak di-fit. Pada train, aturan ini cocok dengan
     seluruh 1.395 baris berlabel Kiper dan tidak menyala pada non-kiper,
-    serta menandai 63 baris yang posisi_utamanya kosong (SPEC ??1 temuan 4).
+    serta menandai 63 baris yang posisi_utamanya kosong (SPEC §1 temuan 4).
     Perbandingan dengan NaN bernilai False, jadi baris yang atributnya
     hilang tidak dianggap kiper.
 
@@ -256,7 +325,7 @@ def split_tipe_badan(df: pd.DataFrame) -> pd.DataFrame:
     Format asli '<bentuk> (<kelompok tinggi>)', misalnya 'Kurus (170-185)'.
     Nilai yang dipakai: Kurus, Normal, Kekar, Unik, Tidak Diketahui.
     Kelompok tinggi di dalam tanda kurung tidak disimpan karena tinggi_cm
-    sudah mewakili tinggi badan (SPEC ??1 temuan 3). Kategori Unik tidak
+    sudah mewakili tinggi badan (SPEC §1 temuan 3). Kategori Unik tidak
     punya kelompok tinggi dan tetap dipertahankan.
 
     Referensi: Materi08 - Data Generalization
@@ -510,7 +579,7 @@ class PositionKNN:
         if not np.isfinite(X).all():
             raise ValueError("X_skill tidak boleh mengandung NaN atau inf.")
 
-        # ||q - x||^2 = ||q||^2 + ||x||^2 - 2 q??x  (satu perkalian matriks, tanpa loop baris)
+        # ||q - x||^2 = ||q||^2 + ||x||^2 - 2 q·x  (satu perkalian matriks, tanpa loop baris)
         q2 = np.sum(X * X, axis=1, keepdims=True)
         x2 = np.sum(self._X_train * self._X_train, axis=1)
         jarak2 = q2 + x2[np.newaxis, :] - 2.0 * (X @ self._X_train.T)

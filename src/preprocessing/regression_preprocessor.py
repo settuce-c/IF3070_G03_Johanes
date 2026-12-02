@@ -1,17 +1,17 @@
 """
 Pipeline preprocessing regresi rating pemain sepak bola.
-IF3070 Dasar Inteligensi Artifisial ??? Tugas Besar 2 (Regresi)
+IF3070 Dasar Inteligensi Artifisial – Tugas Besar 2 (Regresi)
 
 Kelas ini HANYA merangkai fungsi di cleaning.py, transformation.py,
 feature_selection.py, dan dim_reduction.py.
-Tidak ada logika baru di sini ??? semua statistik dihitung dari train.
+Tidak ada logika baru di sini — semua statistik dihitung dari train.
 
-Referensi: Materi08 ??? Introduction to Data Science
+Referensi: Materi08 – Introduction to Data Science
   Slide 63 / 72 / 87 : Proses dalam Persiapan Data (alur 1-4)
     1. Pemilihan Data  (record selection, feature selection)
     2. Perbaikan Data  (missing values, duplikasi, outlier, error)
     3. Konstruksi Data (transformasi, encoding, dimensionality reduction)
-    4. Integrasi Data  (join/append ??? tidak ada join tabel lain di sini)
+    4. Integrasi Data  (join/append — tidak ada join tabel lain di sini)
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ from src.preprocessing.transformation import (
 # Konstanta internal
 # ---------------------------------------------------------------------------
 
-# Kolom ordinal 1???5. Tidak di-z-score dan tidak di-winsorize (rentang sudah sempit).
+# Kolom ordinal 1–5. Tidak di-z-score dan tidak di-winsorize (rentang sudah sempit).
 _COLS_ORDINAL = ["kaki_lemah", "gerakan_skill", "reputasi_internasional"]
 
 # Kolom wajib ada di DataFrame masukan fit.
@@ -95,24 +95,24 @@ class RegressionPreprocessor:
     Merangkai persiapan data regresi rating pemain sepak bola menjadi
     matriks NumPy float64.
 
-    Urutan langkah ``transform`` mengikuti SPEC ??4 persis, yang dipetakan ke
-    Materi08 Slide 63 "Proses dalam Persiapan Data" (alur 1???4):
+    Urutan langkah ``transform`` mengikuti SPEC §4 persis, yang dipetakan ke
+    Materi08 Slide 63 "Proses dalam Persiapan Data" (alur 1–4):
 
-      Alur 1 ??? Pemilihan Data   : feature selection (langkah 9)
-      Alur 2 ??? Perbaikan Data   : cleaning, flag, imputasi, clip (langkah 1???3, 7)
-      Alur 3 ??? Konstruksi Data  : is_kiper, one-hot, interaksi, z-score, PCA (langkah 4???6, 8, 9)
-      Alur 4 ??? Integrasi Data   : tidak ada join; semua kolom digabung jadi satu matriks (langkah 9)
+      Alur 1 — Pemilihan Data   : feature selection (langkah 9)
+      Alur 2 — Perbaikan Data   : cleaning, flag, imputasi, clip (langkah 1–3, 7)
+      Alur 3 — Konstruksi Data  : is_kiper, one-hot, interaksi, z-score, PCA (langkah 4–6, 8, 9)
+      Alur 4 — Integrasi Data   : tidak ada join; semua kolom digabung jadi satu matriks (langkah 9)
 
     Urutan eksekusi di ``transform``:
-      1  Cleaning ??? rapikan teks, bulatkan level_liga, pecah tipe_badan
-      2  Flag     ??? nilai_pasar_na, klausul_pelepasan_na, nilai_pasar_nol, gaji_nol
+      1  Cleaning — rapikan teks, bulatkan level_liga, pecah tipe_badan
+      2  Flag     — nilai_pasar_na, klausul_pelepasan_na, nilai_pasar_nol, gaji_nol
       3  Log + imputasi median
-      4  is_kiper; posisi_utama kosong ??? Tidak Diketahui (sudah di apply_imputer)
+      4  is_kiper; posisi_utama kosong → Tidak Diketahui (sudah di apply_imputer)
       5  One-hot: posisi_utama, bentuk_badan, kaki_kiri
-      6  Interaksi posisi ?? skill (jika use_position_interaction)
+      6  Interaksi posisi × skill (jika use_position_interaction)
       7  Clip outlier IQR (jika clip_outliers)
       8  Z-score kolom kontinu dan kolom interaksi
-      9  Feature selection ??? PCA (jika aktif)
+      9  Feature selection → PCA (jika aktif)
 
     ``target`` hanya dibaca di ``fit`` bila ``drop_corr_threshold`` diisi;
     nilainya tidak masuk ke matriks hasil.
@@ -122,63 +122,68 @@ class RegressionPreprocessor:
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     | Kolom                     | Perlakuan                                | Alasan                                      | Rujukan                                          |
     +===========================+==========================================+=============================================+==================================================+
-    | id                        | Dibuang; bukan fitur                     | Kunci baris unik, tidak prediktif           | SPEC ??4                                          |
+    | id                        | Dibuang; bukan fitur                     | Kunci baris unik, tidak prediktif           | SPEC §4                                          |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | target                    | Dibuang dari fitur; hanya dibaca di fit  | Mencegah kebocoran target ke matriks        | SPEC ??4; Materi08 Slide 71                       |
+    | target                    | Dibuang dari fitur; hanya dibaca di fit  | Mencegah kebocoran target ke matriks        | SPEC §4; Materi08 Slide 71                       |
     |                           | bila drop_corr_threshold diisi           | (target wajib ada di fit, tidak di transform)|                                                 |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | level_liga                | Bulat ??? median ??? z-score                 | Noise < 0,08 dari bilangan bulat (SPEC ??1)  | Materi08 Slide 49 (noise), 73 (median).          |
+    | level_liga                | Bulat → median → z-score                 | Noise < 0,08 dari bilangan bulat (SPEC §1)  | Materi08 Slide 49 (noise), 73 (median).          |
     |                           |                                          | z-score [LUAR SLIDE]                        | z-score [LUAR SLIDE] (slide hanya Min-Max Sl.84) |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | posisi_utama,             | Strip + title-case; '' ??? NaN             | Whitespace dan huruf besar/kecil tidak      | Materi08 Slide 49 (Attribute Noise)              |
+    | posisi_utama,             | Strip + title-case; '' → NaN             | Whitespace dan huruf besar/kecil tidak      | Materi08 Slide 49 (Attribute Noise)              |
     | tipe_badan, kaki_dominan  |                                          | konsisten                                   |                                                  |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | tipe_badan ??? bentuk_badan | Buang kelompok tinggi dari tanda kurung; | Tinggi sudah ada di tinggi_cm; Unik punya   | Materi08 Slide 81 (Data Generalization),         |
+    | tipe_badan → bentuk_badan | Buang kelompok tinggi dari tanda kurung; | Tinggi sudah ada di tinggi_cm; Unik punya   | Materi08 Slide 81 (Data Generalization),         |
     |                           | one-hot dari kategori train              | sinyal target kuat (rata-rata 80,2 vs 65,7) | Slide 85 (Encoding one-hot)                      |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | kaki_dominan              | Satu kolom kaki_kiri (1 jika kiri)       | Dua sisi; kategori baru/NaN ??? 0             | Materi08 Slide 85 (Encoding)                     |
+    | kaki_dominan              | Satu kolom kaki_kiri (1 jika kiri)       | Dua sisi; kategori baru/NaN → 0             | Materi08 Slide 85 (Encoding)                     |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     | posisi_utama              | One-hot kategori train (sorted).         | Model butuh numerik; kategori baru di test  | Materi08 Slide 85 (Encoding), 73 (missing).      |
     |                           | Kosong: pecahan k-NN skill (imputer=knn) | tidak menambah kolom; baris kosong diisi    | PositionKNN: Materi09.                           |
     |                           | atau vektor nol (imputer=unknown)        | dari tetangga atau vektor nol               | Pecahan tetangga [LUAR SLIDE]                    |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | nilai_pasar, gaji,        | Flag (na/nol) dari nilai asli ??? log1p    | Distribusi sangat miring (skewness >7);     | Flag: Materi08 Slide 80 (Attribute Construction) |
-    | klausul_pelepasan         | (jika use_log) ??? median ??? z-score;       | nol dan NaN punya arti berbeda sehingga     | Median: Slide 73. log1p [LUAR SLIDE].            |
+    | nilai_pasar, gaji,        | Flag (na/nol) dari nilai asli → log1p    | Distribusi sangat miring (skewness >7);     | Flag: Materi08 Slide 80 (Attribute Construction) |
+    | klausul_pelepasan         | (jika use_log) → median → z-score;       | nol dan NaN punya arti berbeda sehingga     | Median: Slide 73. log1p [LUAR SLIDE].            |
     |                           | clip IQR (jika clip_outliers)            | tidak dihilangkan oleh imputasi             | IQR: Slide 50, 75. Winsorize [LUAR SLIDE]        |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     | nilai_pasar_na,           | Biner 0/1, dibuat sebelum imputasi dan   | Atribut baru; NaN bukan nol                 | Materi08 Slide 80 (Attribute Construction)       |
-    | klausul_pelepasan_na,     | sebelum log; tidak di-z-score            |                                             | Tidak di-z-score: biner (SPEC ??4)                |
+    | klausul_pelepasan_na,     | sebelum log; tidak di-z-score            |                                             | Tidak di-z-score: biner (SPEC §4)                |
     | nilai_pasar_nol, gaji_nol |                                          |                                             |                                                  |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | potensi, usia, tinggi_cm, | Median ??? z-score; clip IQR bila aktif    | Missing; skala berbeda; baris test tidak    | Materi08 Slide 73 (median), 50, 75 (IQR).        |
+    | potensi, usia, tinggi_cm, | Median → z-score; clip IQR bila aktif    | Missing; skala berbeda; baris test tidak    | Materi08 Slide 73 (median), 50, 75 (IQR).        |
     | berat_kg, 34 skill        | Batas IQR dari train setelah log+imputasi| boleh dihapus                               | Winsorize + z-score [LUAR SLIDE]                 |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | kaki_lemah, gerakan_skill,| Hanya imputasi median; tidak di-z-score  | Ordinal 1???5, skala sudah sempit;            | Materi08 Slide 73 (median)                       |
+    | kiper_menyelam, ..._refleks| Median per kelompok kiper / non-kiper    | Missing acak ±2%, tetapi skala kelompok     | Materi08 Slide 73 (median).                      |
+    | (5 kolom kiper_*)         | (impute_kiper_per_group) → z-score       | sangat beda (median 65 vs 10); median       | Per kelompok [LUAR SLIDE]:                       |
+    |                           | Kelompok: maks kiper_* > 40 & tekel < 30 | gabungan membuat kiper tampak non-kiper     | Han, Kamber & Pei (2012) §3.2.1                  |
+    +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
+    | kaki_lemah, gerakan_skill,| Hanya imputasi median; tidak di-z-score  | Ordinal 1–5, skala sudah sempit;            | Materi08 Slide 73 (median)                       |
     | reputasi_internasional    | dan tidak di-winsorize                   | winsorize IQR tidak bermakna di sini        |                                                  |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | is_kiper                  | 1 jika kiper_menyelam>40 dan             | Aturan tetap dari eksplorasi train (SPEC ??1 | Materi08 Slide 80 (Attribute Construction).      |
+    | is_kiper                  | 1 jika kiper_menyelam>40 dan             | Aturan tetap dari eksplorasi train (SPEC §1 | Materi08 Slide 80 (Attribute Construction).      |
     |                           | tekel_berdiri<30; tidak di-z-score       | temuan 4); biner                            | Ambang tetap, tidak di-fit ulang                 |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     | <posisi>*<skill>          | Dibuat jika use_position_interaction;    | Rating kiper/non-kiper ditentukan atribut   | Materi08 Slide 80 (Attribute Construction).      |
-    | (12 posisi ?? 34 skill)    | lalu z-score                             | berbeda (SPEC ??1 temuan 5)                  | z-score [LUAR SLIDE]                             |
+    | (12 posisi × 34 skill)    | lalu z-score                             | berbeda (SPEC §1 temuan 5)                  | z-score [LUAR SLIDE]                             |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     | kolom konstan di train    | Dibuang jika drop_low_variance           | Tidak membawa informasi                     | [LUAR SLIDE] (slide 70 membahas korelasi,        |
-    |                           |                                          |                                             | bukan varians nol); SPEC ??4                      |
+    |                           |                                          |                                             | bukan varians nol); SPEC §4                      |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     | pasangan abs(r) > ambang  | Buang yang |r ke target| lebih lemah;    | Dua fitur bergerak bersama merugikan model  | Materi08 Slide 70 (unsupervised),                |
     |                           | jika ambang diisi (drop_corr_threshold)  |                                             | Slide 71 (filter terhadap target)                |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
-    | matriks setelah seleksi   | SVD ??? PC1..PCk (jika pca_variance diisi) | Mengurangi dimensi sambil mempertahankan    | Materi08 Slide 86 (PCA).                         |
+    | matriks setelah seleksi   | SVD → PC1..PCk (jika pca_variance diisi) | Mengurangi dimensi sambil mempertahankan    | Materi08 Slide 86 (PCA).                         |
     |                           | k ditentukan dari varians kumulatif      | semantik; algoritma SVD [LUAR SLIDE]        | Algoritma SVD [LUAR SLIDE]                       |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     | duplikat di train         | Dibuang hanya saat fit (id diabaikan);   | Mendistorsi statistik dan PCA (Slide 74);   | Materi08 Slide 74 (Duplikasi).                   |
-    |                           | transform tidak menghapus baris          | baris test/transform tidak boleh hilang     | SPEC ??4                                          |
+    |                           | transform tidak menghapus baris          | baris test/transform tidak boleh hilang     | SPEC §4                                          |
     +---------------------------+------------------------------------------+---------------------------------------------+--------------------------------------------------+
     """
 
     def __init__(
         self,
         use_log: bool = True,
+        impute_kiper_per_group: bool = True,
         use_position_interaction: bool = True,
         position_imputer: str = "knn",
         knn_k: int = 15,
@@ -189,18 +194,22 @@ class RegressionPreprocessor:
         random_state: int = 42,
     ) -> None:
         """
-        Referensi: Materi08 Slide 63 ??? Proses dalam Persiapan Data.
+        Referensi: Materi08 Slide 63 – Proses dalam Persiapan Data.
 
         Parameters
         ----------
         use_log : bool
             log1p pada nilai_pasar, gaji, klausul_pelepasan.
+        impute_kiper_per_group : bool
+            Imputasi kiper_* dengan median kelompok kiper / non-kiper (bukan median
+            gabungan). Kelompok ditentukan dari baris itu sendiri (kelompok_kiper).
+            # [LUAR SLIDE] imputasi median per kelompok; slide hanya median global.
         use_position_interaction : bool
-            Tambah kolom interaksi posisi ?? skill (12 ?? 34 = 408 kolom baru).
+            Tambah kolom interaksi posisi × skill (12 × 34 = 408 kolom baru).
         position_imputer : {'knn', 'unknown'}
             Cara mengisi baris posisi_utama kosong.
-            'knn'     ??? pecahan k tetangga dari atribut skill (PositionKNN).
-            'unknown' ??? vektor nol.
+            'knn'     → pecahan k tetangga dari atribut skill (PositionKNN).
+            'unknown' → vektor nol.
         knn_k : int
             Jumlah tetangga untuk PositionKNN. Hanya dipakai jika
             position_imputer='knn'.
@@ -222,6 +231,7 @@ class RegressionPreprocessor:
         """
         # --- Validasi parameter ---
         self.use_log = _wajib_bool(use_log, "use_log")
+        self.impute_kiper_per_group = _wajib_bool(impute_kiper_per_group, "impute_kiper_per_group")
         self.use_position_interaction = _wajib_bool(
             use_position_interaction, "use_position_interaction"
         )
@@ -265,7 +275,7 @@ class RegressionPreprocessor:
 
         # --- State internal; diisi saat fit ---
         self._fitted: bool = False
-        # Langkah 2???3: log dan imputasi
+        # Langkah 2–3: log dan imputasi
         self._log_params: dict | None = None
         self._imputer_params: dict | None = None
         # Langkah 5: encoding
@@ -318,17 +328,17 @@ class RegressionPreprocessor:
         _cek_kolom(df_train, kolom_wajib=_KOLOM_WAJIB_FIT)
 
         # Materi08 Slide 74: duplikat hanya dibuang di train.
-        # Transform tidak menghapus baris ??? SPEC ??4.
+        # Transform tidak menghapus baris — SPEC §4.
         train = drop_duplicates_train(df_train)
 
         # Ambil target sebelum pipeline (tidak boleh masuk fitur).
         y_series = train[COL_TARGET].to_numpy(dtype=np.float64, na_value=np.nan)
 
-        # Jalankan langkah 1???8 dan kumpulkan statistik.
+        # Jalankan langkah 1–8 dan kumpulkan statistik.
         Xdf = self._siapkan_frame(train, fitting=True)
 
         # Langkah 9a: feature selection (drop_low_variance, drop_corr_threshold).
-        # Referensi: Materi08 Slide 70???71 (feature selection).
+        # Referensi: Materi08 Slide 70–71 (feature selection).
         if self.drop_low_variance:
             info_lv = fit_low_variance(Xdf)
             Xdf = apply_selection(Xdf, info_lv["selected_columns"])
@@ -367,7 +377,7 @@ class RegressionPreprocessor:
         Mengembalikan matriks float64 2D tanpa NaN.
 
         Jumlah baris keluaran selalu sama dengan ``df``; tidak ada baris
-        yang dihapus (SPEC ??4; Kaggle butuh tepat 5.522 prediksi).
+        yang dihapus (SPEC §4; Kaggle butuh tepat 5.522 prediksi).
 
         Parameters
         ----------
@@ -393,7 +403,7 @@ class RegressionPreprocessor:
         # Validasi kolom (tanpa target).
         _cek_kolom(df, kolom_wajib=_KOLOM_WAJIB_TRANSFORM)
 
-        # Langkah 1???8 memakai statistik dari fit.
+        # Langkah 1–8 memakai statistik dari fit.
         Xdf = self._siapkan_frame(df, fitting=False)
 
         # Langkah 9a: terapkan seleksi kolom dari fit.
@@ -450,7 +460,7 @@ class RegressionPreprocessor:
         """
         Menyimpan preprocessor yang sudah di-fit ke berkas pickle.
 
-        Referensi: standard library Python ??? modul pickle.
+        Referensi: standard library Python – modul pickle.
 
         Parameters
         ----------
@@ -494,22 +504,22 @@ class RegressionPreprocessor:
 
     def _siapkan_frame(self, df: pd.DataFrame, *, fitting: bool) -> pd.DataFrame:
         """
-        Menjalankan langkah 1???8 SPEC ??4.
+        Menjalankan langkah 1–8 SPEC §4.
 
         Seleksi (langkah 9) dilakukan di fit/transform, bukan di sini,
         supaya fit bisa mengakses semua kolom saat menghitung statistik
         korelasi.
 
-        Parameter ``fitting=True`` ??? hitung dan simpan statistik.
-        Parameter ``fitting=False`` ??? hanya terapkan statistik dari fit.
+        Parameter ``fitting=True`` → hitung dan simpan statistik.
+        Parameter ``fitting=False`` → hanya terapkan statistik dari fit.
         """
 
-        # --- Langkah 1 (SPEC ??4): Cleaning ---
+        # --- Langkah 1 (SPEC §4): Cleaning ---
         # Materi08 Slide 49 (noise), 76 (perbaikan error), 81 (generalisasi)
         frame = clean_frame(df)          # rapikan teks, bulatkan level_liga
         frame = split_tipe_badan(frame)  # bentuk_badan dari tipe_badan
 
-        # --- Langkah 2 (SPEC ??4): Flag ---
+        # --- Langkah 2 (SPEC §4): Flag ---
         # Dibuat dari nilai asli SEBELUM log dan imputasi.
         # Materi08 Slide 80 (Attribute Construction)
         if fitting:
@@ -521,21 +531,23 @@ class RegressionPreprocessor:
         # apply_log membuat flag terlebih dulu, kemudian log1p.
         frame = apply_log(frame, self._log_params)
 
-        # --- Langkah 3 (SPEC ??4): Imputasi median ---
-        # Materi08 Slide 73 (Missing Values: opsi 2 ??? median)
+        # --- Langkah 3 (SPEC §4): Imputasi median ---
+        # Materi08 Slide 73 (Missing Values: opsi 2 – median)
         if fitting:
-            self._imputer_params = fit_imputer(frame)
+            self._imputer_params = fit_imputer(
+                frame, per_kelompok_kiper=self.impute_kiper_per_group
+            )
         frame = apply_imputer(frame, self._imputer_params)
         # Catatan: apply_imputer juga mengisi posisi_utama dan tipe_badan
         # yang kosong dengan 'Tidak Diketahui'.
 
-        # --- Langkah 4 (SPEC ??4): is_kiper ---
+        # --- Langkah 4 (SPEC §4): is_kiper ---
         # Aturan tetap: kiper_menyelam > 40 dan tekel_berdiri < 30.
         # make_is_kiper raises ValueError jika kolom tidak ada.
         # Materi08 Slide 80 (Attribute Construction)
         frame = make_is_kiper(frame)
 
-        # --- Langkah 5 (SPEC ??4): One-hot encoding ---
+        # --- Langkah 5 (SPEC §4): One-hot encoding ---
         # Materi08 Slide 85 (Encoding: one-hot)
         if fitting:
             self._onehot_params = fit_onehot(frame)
@@ -544,7 +556,7 @@ class RegressionPreprocessor:
         # Encoding posisi (dengan atau tanpa KNN).
         frame = self._terapkan_posisi(frame, fitting=fitting)
 
-        # --- Langkah 6 (SPEC ??4): Interaksi posisi ?? skill ---
+        # --- Langkah 6 (SPEC §4): Interaksi posisi × skill ---
         # Materi08 Slide 80 (Attribute Construction)
         if self.use_position_interaction:
             if fitting:
@@ -556,7 +568,7 @@ class RegressionPreprocessor:
                 self._skill_cols_interaksi,
             )
 
-        # --- Langkah 7 (SPEC ??4): Clip outlier ---
+        # --- Langkah 7 (SPEC §4): Clip outlier ---
         # Batas IQR dihitung di skala SETELAH log dan imputasi (dari train).
         # [LUAR SLIDE] Winsorize: Slide 75 hanya menyebut "hapus" atau "imputasi".
         # Materi08 Slide 50 (IQR), 75 (outlier)
@@ -565,7 +577,7 @@ class RegressionPreprocessor:
                 self._iqr_bounds = fit_cleaning_stats(frame)["iqr_bounds"]
             frame = clip_by_iqr(frame, self._iqr_bounds)
 
-        # --- Langkah 8 (SPEC ??4): Z-score ---
+        # --- Langkah 8 (SPEC §4): Z-score ---
         # Hanya kolom kontinu dan kolom interaksi (bukan biner/one-hot).
         # [LUAR SLIDE] Z-score: Slide 84 hanya membahas Min-Max.
         if fitting:
@@ -656,7 +668,7 @@ def _cek_kolom(df: pd.DataFrame, *, kolom_wajib: list[str]) -> None:
     if hilang:
         raise ValueError(
             f"Kolom wajib tidak ditemukan: {hilang}. "
-            "Kolom ini diperlukan untuk cleaning, imputasi, dan encoding (SPEC ??4). "
+            "Kolom ini diperlukan untuk cleaning, imputasi, dan encoding (SPEC §4). "
             "Kolom 'id' bukan fitur dan boleh tidak ada. "
             "Kolom 'target' wajib saat fit, tidak wajib saat transform."
         )
