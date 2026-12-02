@@ -16,7 +16,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from src.preprocessing.regression_preprocessor import RegressionPreprocessor
 from src.utils.regression_metrics import mae, r2, rmse
 
-DATA = Path(__file__).resolve().parents[1] / "data"
+DATA = Path(__file__).resolve().parents[2] / "data"
 
 
 # ---------------------------------------------------------------------------
