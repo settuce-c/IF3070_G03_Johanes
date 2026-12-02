@@ -1,25 +1,25 @@
 """
 Linear Regression from scratch untuk Tugas Besar 2 IF3070 (Regresi).
-IF3070 Dasar Inteligensi Artifisial ??? Institut Teknologi Bandung
+IF3070 Dasar Inteligensi Artifisial – Institut Teknologi Bandung
 
 Hanya menggunakan NumPy dan standard library. scikit-learn tidak diimpor.
 
 Referensi utama
 ---------------
-Materi11 ??? Linear Regression & Logistic Regression
-  Slide 10 : Estimating Parameters ??? Least Square Estimator (LSE)
-             Objektif SSE = ?? (y_i - ??_i)??; minimisasi lewat closed-form.
-  Slide 15 : Linear Regression ??? LSE Summary
-             h_??(x) = ??^T ?? x  (hipotesis linear).
-             J(??)   = fungsi cost dengan SSE.
-             ???J(??) = 0 ??? solusi analitik (normal equation).
-             Bila ???J(??) = 0 tidak bisa diselesaikan ??? gradient descent iteratif.
+Materi11 – Linear Regression & Logistic Regression
+  Slide 10 : Estimating Parameters – Least Square Estimator (LSE)
+             Objektif SSE = Σ (y_i - ŷ_i)²; minimisasi lewat closed-form.
+  Slide 15 : Linear Regression – LSE Summary
+             h_θ(x) = θ^T · x  (hipotesis linear).
+             J(θ)   = fungsi cost dengan SSE.
+             ∇J(θ) = 0 → solusi analitik (normal equation).
+             Bila ∇J(θ) = 0 tidak bisa diselesaikan → gradient descent iteratif.
   Slide 17 : Regression Analysis
              LSE meminimalkan SSE untuk mendapat parameter terbaik.
 
-Materi07 ??? Introduction to Learning and Supervised Learning
+Materi07 – Introduction to Learning and Supervised Learning
   Slide 29 : Bias vs Variance
-             Model terlalu kompleks ??? overfitting (varians tinggi).
+             Model terlalu kompleks → overfitting (varians tinggi).
              Regularisasi L1/L2 memperkenalkan bias kecil untuk menurunkan varians,
              mendorong generalisasi yang lebih baik.
 
@@ -27,7 +27,7 @@ Hal-hal di luar slide (tandai [LUAR SLIDE] di komentar inline):
   1. Fungsi cost dengan suku penalti L2 (Ridge) dan L1 (Lasso).
   2. Solusi analitik Ridge (normal equation diperluas dengan suku penalti).
   3. Proximal gradient / soft-thresholding untuk L1 (ISTA dasar).
-  4. Bound learning rate 1/L berdasarkan Lipschitz constant ???J_smooth.
+  4. Bound learning rate 1/L berdasarkan Lipschitz constant ∇J_smooth.
 """
 
 from __future__ import annotations
@@ -58,20 +58,20 @@ class LinearRegressionScratch:
 
     Fungsi objektif (bias TIDAK dipenalti):
 
-        J(w, b) = (1/2n) ?? (y_i - b - x_i^T w)??
-                  + (lam_l2 / 2) ???w????????      jika penalty='l2'
-                  + lam_l1 ?? ???w??????            jika penalty='l1'
+        J(w, b) = (1/2n) Σ (y_i - b - x_i^T w)²
+                  + (lam_l2 / 2) ‖w‖₂²      jika penalty='l2'
+                  + lam_l1 · ‖w‖₁            jika penalty='l1'
 
     dengan ``lam`` dipakai sebagai ``lam_l2`` bila ``penalty='l2'``,
     dan sebagai ``lam_l1`` bila ``penalty='l1'``.
 
-    Referensi: Materi11 Slide 15 (hipotesis h_??(x) = ??^T x, fungsi cost J(??),
-    solusi analitik ???J = 0, gradient descent sebagai metode iteratif).
+    Referensi: Materi11 Slide 15 (hipotesis h_θ(x) = θ^T x, fungsi cost J(θ),
+    solusi analitik ∇J = 0, gradient descent sebagai metode iteratif).
 
     Pemetaan ke scikit-learn (X yang sama, sudah distandarisasi):
-        penalty='none'                    ??? LinearRegression()
-        penalty='l2', lam                 ??? Ridge(alpha = n ?? lam)
-        penalty='l1', lam                 ??? Lasso(alpha = lam)
+        penalty='none'                    ↔ LinearRegression()
+        penalty='l2', lam                 ↔ Ridge(alpha = n · lam)
+        penalty='l1', lam                 ↔ Lasso(alpha = lam)
 
     Atribut setelah fit
     -------------------
@@ -97,9 +97,9 @@ class LinearRegressionScratch:
         Parameters
         ----------
         solver : {'gd', 'minibatch', 'normal'}
-            'gd'       ??? full-batch gradient descent.
-            'minibatch'??? mini-batch GD; batch_size=None ??? full batch.
-            'normal'   ??? solusi analitik (closed-form); hanya 'none' atau 'l2'.
+            'gd'       – full-batch gradient descent.
+            'minibatch'– mini-batch GD; batch_size=None → full batch.
+            'normal'   – solusi analitik (closed-form); hanya 'none' atau 'l2'.
         penalty : {'none', 'l2', 'l1'}
             Jenis regularisasi.
         lam : float >= 0
@@ -109,7 +109,7 @@ class LinearRegressionScratch:
         n_epochs : int >= 1
             Batas atas epoch untuk solver GD/minibatch.
         batch_size : int >= 1 atau None
-            Ukuran mini-batch. None ??? full batch (berlaku untuk 'gd' dan 'minibatch').
+            Ukuran mini-batch. None → full batch (berlaku untuk 'gd' dan 'minibatch').
         tol : float
             Toleransi berhenti dini (absolut): |J_t - J_{t-1}| < tol.
         random_state : int
@@ -171,8 +171,8 @@ class LinearRegressionScratch:
         Nilai suku penalti pada J.
 
         # [LUAR SLIDE] Regularisasi L2 dan L1 tidak dibahas di Materi11.
-        # L2 (Ridge): (lam/2) ???w????????  ??? mendorong bobot kecil, solusi unik.
-        # L1 (Lasso): lam ?? ???w??????    ??? mendorong sparse (banyak bobot = 0).
+        # L2 (Ridge): (lam/2) ‖w‖₂²  → mendorong bobot kecil, solusi unik.
+        # L1 (Lasso): lam · ‖w‖₁    → mendorong sparse (banyak bobot = 0).
         # Keduanya mengontrol overfitting (Materi07 Slide 29: bias-variance).
         # Referensi: Hastie, Tibshirani & Friedman (2009) "The Elements of
         # Statistical Learning", Bab 3.
@@ -185,7 +185,7 @@ class LinearRegressionScratch:
 
     def _hitung_loss(self, X: np.ndarray, y: np.ndarray, w: np.ndarray, b: float) -> float:
         """
-        J(w, b) = (1/2n) ?? (y_i - b - x_i^T w)?? + penalti(w).
+        J(w, b) = (1/2n) Σ (y_i - b - x_i^T w)² + penalti(w).
 
         Referensi: Materi11 Slide 15 (fungsi cost SSE; penalti [LUAR SLIDE]).
         """
@@ -200,7 +200,7 @@ class LinearRegressionScratch:
         """
         Melatih model dan mengembalikan self.
 
-        Referensi: Materi11 Slide 15 (find ??* = argmin J(??)).
+        Referensi: Materi11 Slide 15 (find θ* = argmin J(θ)).
 
         Parameters
         ----------
@@ -238,22 +238,22 @@ class LinearRegressionScratch:
         """
         Solusi analitik (normal equation / closed-form) untuk 'none' dan 'l2'.
 
-        Referensi: Materi11 Slide 15 (solusi analitik ???J(??) = 0).
+        Referensi: Materi11 Slide 15 (solusi analitik ∇J(θ) = 0).
 
         Data dipusatkan terlebih dulu sehingga intercept tidak dipenalti:
             Xc = X - mean(X, axis=0)
             yc = y - mean(y)
 
         penalty='none':
-            Selesaikan lstsq(Xc, yc) ??? w* (norm-minimum, stabil terhadap kolinearitas).
+            Selesaikan lstsq(Xc, yc) → w* (norm-minimum, stabil terhadap kolinearitas).
             b* = mean(y) - mean(X) @ w*
             Referensi: Materi11 Slide 15 (solusi analitik), Slide 10 (LSE).
 
         penalty='l2':
             # [LUAR SLIDE] Solusi analitik Ridge.
-            # Penurunan: ???J(w) = -(1/n) Xc^T (yc - Xc w) + lam w = 0
+            # Penurunan: ∇J(w) = -(1/n) Xc^T (yc - Xc w) + lam w = 0
             #   Xc^T yc / n = (Xc^T Xc / n + lam I) w
-            # ??? w* = (Xc^T Xc / n + lam I)^{-1} (Xc^T yc / n)
+            # → w* = (Xc^T Xc / n + lam I)^{-1} (Xc^T yc / n)
             # Diselesaikan dengan np.linalg.solve (lebih stabil dari inverse langsung).
             # b* = mean(y) - mean(X) @ w*
             # Referensi: Hastie et al. (2009) ESL, hlm. 63-64.
@@ -287,23 +287,23 @@ class LinearRegressionScratch:
         Referensi: Materi11 Slide 15 (gradient descent sebagai metode iteratif).
 
         Gradien J terhadap w (bagian smooth, sebelum penalti):
-            ???_w J_smooth = (1/n_batch) X_b^T (X_b w + b - y_b)
+            ∇_w J_smooth = (1/n_batch) X_b^T (X_b w + b - y_b)
         Gradien J terhadap b (bias tidak dipenalti):
-            ???J/???b = mean(X_b w + b - y_b)
+            ∂J/∂b = mean(X_b w + b - y_b)
 
         Langkah update:
-            w ??? w - lr ?? (???_w J_smooth + ???_w penalti(w))
-            b ??? b - lr ?? ???J/???b
+            w ← w - lr · (∇_w J_smooth + ∇_w penalti(w))
+            b ← b - lr · ∂J/∂b
 
         Untuk L2:
-            ???_w penalti = lam ?? w   (gradient ?? lam ???w?????)
+            ∇_w penalti = lam · w   (gradient ½ lam ‖w‖²)
         Untuk L1:
             # [LUAR SLIDE] Proximal gradient (ISTA dasar):
             # Karena |w| tidak terdiferensiasi di w=0, L1 diselesaikan dengan
             # proximal gradient: langkah gradient pada bagian smooth dulu,
             # lalu terapkan operator proksimal norma L1 (soft-thresholding):
-            #   prox_{lr??lam?????????????}(v)_j = sign(v_j) ?? max(|v_j| - lr??lam, 0)
-            # Ini membuat bobot bisa tepat nol ??? sparse solution.
+            #   prox_{lr·lam·‖·‖₁}(v)_j = sign(v_j) · max(|v_j| - lr·lam, 0)
+            # Ini membuat bobot bisa tepat nol → sparse solution.
             # Sumber: Parikh & Boyd (2014), "Proximal Algorithms", Found. Trends
             # Optim. 1(3), Bab 6.5 (soft-thresholding sebagai prox operator L1).
             # Sumber lengkap: lengkapi sendiri (tidak ada di salindia IF3070).
@@ -312,12 +312,12 @@ class LinearRegressionScratch:
         rng = np.random.default_rng(self.random_state)
         lr  = float(self.learning_rate)
 
-        # Inisialisasi: w = 0, b = mean(y). (SPEC ??3)
+        # Inisialisasi: w = 0, b = mean(y). (SPEC §3)
         w = np.zeros(d, dtype=np.float64)
         b = float(y.mean())
 
         # [LUAR SLIDE] Periksa bound learning rate 1/L.
-        # L = ??_max(X^T X / n) adalah konstanta Lipschitz dari ???J_smooth.
+        # L = λ_max(X^T X / n) adalah konstanta Lipschitz dari ∇J_smooth.
         # Jika lr > 1/L, GD bisa divergen (tidak dijamin konvergen).
         # Referensi: Beck & Teboulle (2009) SIAM J. Imaging Sci. 2(1), Thm 3.1.
         # Sumber: lengkapi sendiri (tidak ada di salindia IF3070).
@@ -326,14 +326,14 @@ class LinearRegressionScratch:
         if L > 0.0 and lr > 1.0 / L:
             warnings.warn(
                 f"learning_rate={lr:.6g} > 1/L={1.0/L:.6g} "
-                f"(L=??_max(X^TX/n)={L:.6g}). "
+                f"(L=λ_max(X^TX/n)={L:.6g}). "
                 "GD mungkin divergen. Pertimbangkan learning_rate yang lebih kecil.",
                 UserWarning,
                 stacklevel=3,
             )
 
         # Tentukan ukuran batch efektif.
-        # batch_size=None atau batch_size >= n ??? full batch.
+        # batch_size=None atau batch_size >= n → full batch.
         bs_efektif = n
         if self.batch_size is not None and int(self.batch_size) < n:
             bs_efektif = int(self.batch_size)
@@ -354,11 +354,16 @@ class LinearRegressionScratch:
                 ]
 
             for idx in daftar_idx:
-                Xb = X[idx]
-                yb = y[idx]
+                if bs_efektif == n:
+                    # Full batch: pakai X dan y langsung. X[np.arange(n)] akan
+                    # menyalin seluruh matriks tiap epoch (lambat untuk d besar).
+                    Xb, yb = X, y
+                else:
+                    Xb = X[idx]
+                    yb = y[idx]
                 nb = len(yb)
 
-                # Residu: ?? - y = Xb w + b - yb
+                # Residu: ŷ - y = Xb w + b - yb
                 residu = Xb @ w + b - yb
 
                 # Gradien bagian smooth (SSE / 2n_batch).
@@ -368,7 +373,7 @@ class LinearRegressionScratch:
 
                 # Tambah gradien penalti L2 ke w (bias tidak dipenalti).
                 if self.penalty == "l2":
-                    # [LUAR SLIDE] ???_w (lam/2 ???w?????) = lam w
+                    # [LUAR SLIDE] ∇_w (lam/2 ‖w‖²) = lam w
                     grad_w = grad_w + self.lam * w
 
                 # Langkah gradient.
@@ -378,7 +383,7 @@ class LinearRegressionScratch:
                 # Proximal step untuk L1 (soft-thresholding).
                 if self.penalty == "l1":
                     # [LUAR SLIDE] Soft-thresholding:
-                    # w_j ??? sign(w_j) ?? max(|w_j| - lr??lam, 0)
+                    # w_j ← sign(w_j) · max(|w_j| - lr·lam, 0)
                     # Hanya pada w, bukan b (bias tidak dipenalti).
                     ambang = lr * self.lam
                     w = np.sign(w) * np.maximum(np.abs(w) - ambang, 0.0)
@@ -394,7 +399,7 @@ class LinearRegressionScratch:
 
             loss_history.append(loss)
 
-            # Berhenti dini: |J_t - J_{t-1}| < tol (absolut, sesuai SPEC ??3).
+            # Berhenti dini: |J_t - J_{t-1}| < tol (absolut, sesuai SPEC §3).
             if len(loss_history) >= 2:
                 if abs(loss_history[-2] - loss_history[-1]) < self.tol:
                     break
@@ -412,7 +417,7 @@ class LinearRegressionScratch:
         """
         Mengembalikan prediksi sebagai array 1D float64.
 
-        Referensi: Materi11 Slide 15 (h_??(x) = ??^T x).
+        Referensi: Materi11 Slide 15 (h_θ(x) = θ^T x).
 
         Parameters
         ----------
@@ -449,7 +454,7 @@ class LinearRegressionScratch:
         """
         Menyimpan bobot dan semua hiperparameter ke berkas .npz.
 
-        Tidak memakai pickle ??? hanya np.savez agar dapat dibuka tanpa kode ini.
+        Tidak memakai pickle — hanya np.savez agar dapat dibuka tanpa kode ini.
 
         Parameters
         ----------
