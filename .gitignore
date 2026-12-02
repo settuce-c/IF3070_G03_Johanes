@@ -1,1 +1,51 @@
-spek.md
+# Rahasia dan konfigurasi lokal
+.env
+
+# Cache dan artefak Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.ipynb_checkpoints/
+
+# Data mentah Kaggle (besar; data/.gitkeep tetap di-repo)
+data/*.csv
+
+# Keluaran eksperimen (dihasilkan ulang dari kode; output/.gitkeep tetap)
+output/regresi/*
+!output/regresi/eda/.gitkeep
+
+# Model dan preprocessor tersimpan
+*.pkl
+*.npz
+
+# File submission Kaggle
+output/regresi/submission_*.csv
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Notebook
+.ipynb_checkpoints/
+
+# Editor dan OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Rahasia dan kredensial
+.env
+kaggle.json
+*.key
+
+# Antigravity / agen (kalau berisi catatan pribadi)
+# .agents/
+
+# File sementara
+*.log
+*.tmp
+
