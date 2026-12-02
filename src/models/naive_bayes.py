@@ -87,11 +87,10 @@ class NaiveBayesClassifier:
 
     def predict_proba(self, X):
         #(phishing) untuk setiap record, shape (n,) (sesuai kontrak kode kelompok).
-        pos = int(np.where(self.classes_ == 1)[0][0])
-        return self.predict_proba_all(X)[:, pos]
+        return self.predict_proba_all(X)
 
     def predict(self, X, threshold=0.5):
-        return (self.predict_proba(X) >= threshold).astype(int)
+        return (self.predict_proba(X)[:, 1] > threshold).astype(int)
 
     def save(self, path):
         with open(path, 'wb') as f:
