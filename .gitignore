@@ -13,15 +13,9 @@ __pycache__/
 data/*.csv
 
 # Keluaran eksperimen (dihasilkan ulang dari kode; output/.gitkeep tetap)
-output/regresi/*
-!output/regresi/eda/.gitkeep
-
 # Model dan preprocessor tersimpan
 *.pkl
 *.npz
-
-# File submission Kaggle
-output/regresi/submission_*.csv
 
 # Virtual environment
 .venv/
@@ -48,4 +42,9 @@ kaggle.json
 # File sementara
 *.log
 *.tmp
+
+output/regresi/quick/
+output/regresi/demo_*
+!output/regresi/model_final_gd.npz
+!output/regresi/preprocessor_final.pkl
 
