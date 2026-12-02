@@ -56,7 +56,7 @@ from src.utils.regression_metrics import mae, r2, rmse  # noqa: E402
 
 warnings.filterwarnings("ignore", message="DataFrame is highly fragmented")
 
-DATA_DIR = ROOT / "data"
+DATA_DIR = ROOT / "data" / "regresi"
 OUT = ROOT / "output" / "regresi"
 
 # ---------------------------------------------------------------------------
