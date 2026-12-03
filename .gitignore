@@ -47,4 +47,5 @@ output/regresi/quick/
 output/regresi/demo_*
 !output/regresi/model_final_gd.npz
 !output/regresi/preprocessor_final.pkl
+!output/regresi/cv_*_loss.npz
 
