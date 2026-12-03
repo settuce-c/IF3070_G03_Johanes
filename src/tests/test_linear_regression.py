@@ -1,8 +1,8 @@
 """
-Verifikasi LinearRegressionScratch terhadap SPEC_REGRESI §3 dan scikit-learn.
+Verifikasi LinearRegressionScratch terhadap scikit-learn.
 
 scikit-learn hanya dipakai di sini sebagai pembanding (tidak diimpor di src/models).
-Jalankan dari root repo:  python -m pytest tests -q
+Jalankan dari root repo:  python -m pytest
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def _lr_aman(X):
 
 
 # ---------------------------------------------------------------------------
-# Validasi parameter dan input (SPEC §3)
+# Validasi parameter dan input
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize(
