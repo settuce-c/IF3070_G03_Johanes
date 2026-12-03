@@ -10,7 +10,9 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Data mentah Kaggle (besar; data/.gitkeep tetap di-repo)
-data/*.csv
+data/*
+!data/.gitkeep
+!data/README.md
 
 # Keluaran eksperimen (dihasilkan ulang dari kode; output/.gitkeep tetap)
 # Model dan preprocessor tersimpan
